@@ -5,7 +5,6 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     DateTime,
-    ForeignKey,
     Integer,
     Numeric,
     String,
@@ -16,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from infrastructure.db.models.base import ModelBase
-from infrastructure.db.models.division import DivisionModel
+from infrastructure.db.models.tender_division import TenderDivisionModel
 
 
 class TenderModel(ModelBase):
@@ -38,12 +37,6 @@ class TenderModel(ModelBase):
         String(255),
         nullable=True,
         comment="Город",
-    )
-    division_id: Mapped[int | None] = mapped_column(
-        ForeignKey("division.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-        comment="Направление тендера",
     )
     description: Mapped[str | None] = mapped_column(
         Text,
@@ -84,12 +77,6 @@ class TenderModel(ModelBase):
         comment="URL площадки",
     )
 
-    scoring: Mapped[int | None] = mapped_column(
-        Integer,
-        nullable=True,
-        comment="Скоринг (оценка релевантности) тендера",
-    )
-
     need_deleted: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
@@ -114,4 +101,7 @@ class TenderModel(ModelBase):
         comment="Дата и время последнего обновления записи",
     )
 
-    division: Mapped[DivisionModel | None] = relationship("DivisionModel")
+    divisions: Mapped[list[TenderDivisionModel]] = relationship(
+        "TenderDivisionModel",
+        cascade="all, delete-orphan",
+    )

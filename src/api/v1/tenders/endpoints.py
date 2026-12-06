@@ -9,7 +9,8 @@ from api.base.schemas.responses import (
     ItemsAPIResponse,
     ObjectAPIResponse,
 )
-from common.types import TenderId
+from common.types import IntegrationStatus, TenderId
+from integration.lock import try_start_integration
 from integration.tasks import integrate_tenders_task
 from queries.bootstrap import get_tender_service
 from queries.entities import Tender
@@ -99,13 +100,17 @@ async def get_cities(
     "/tenders:integrate",
     summary="Запуск интеграции данных по тендерам",
     description="Запуск интеграции данных по тендерам",
-    status_code=status.HTTP_202_ACCEPTED,
     responses={
-        status.HTTP_202_ACCEPTED: {"model": None},
+        status.HTTP_200_OK: {"model": ObjectAPIResponse[IntegrationStatus]},
         status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": ErrorAPIResponse},
         status.HTTP_500_INTERNAL_SERVER_ERROR: {"model": ErrorAPIResponse},
     },
     tags=["Тендеры"],
 )
-async def integrate_tenders() -> None:
+async def integrate_tenders() -> ObjectAPIResponse[IntegrationStatus]:
+    if not await try_start_integration():
+        return ObjectAPIResponse(data=IntegrationStatus.ALREADY_STARTED)
+
     integrate_tenders_task.delay()
+
+    return ObjectAPIResponse(data=IntegrationStatus.STARTED)

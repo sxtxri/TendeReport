@@ -39,3 +39,6 @@ class BaseTenderRepository(BaseRepository):
 
     async def delete_all_need_deleted(self) -> None:
         raise NotImplementedError
+
+    async def create_tenders(self, tenders: list[Tender]) -> None:
+        raise NotImplementedError

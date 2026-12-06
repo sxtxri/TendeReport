@@ -3,7 +3,7 @@ import functools
 from common.telemetry import HttpMetricsClientType
 from config import settings
 from infrastructure.clients.base_http_client import MonitoredClientMixin
-from infrastructure.db.repositories import PostgresTenderRepository
+from infrastructure.db.repositories import PostgresTagQueryRepository, PostgresTenderRepository
 from infrastructure.notification.clients import BaseNotificationClient
 from infrastructure.notification.factory import NotificationClientFactory
 from infrastructure.notification.service import NotificationService
@@ -41,4 +41,5 @@ def get_tender_integration_service() -> TenderIntegrationService:
             get_gazprom_neft_zakupki(),
         ],
         notification_service=get_notification_service(),
+        tag_query_repository=PostgresTagQueryRepository(),
     )

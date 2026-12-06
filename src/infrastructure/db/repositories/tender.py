@@ -7,16 +7,18 @@ from sqlalchemy.orm import selectinload
 
 from common.types import TenderId
 from infrastructure.db.factories import TenderFactory
-from infrastructure.db.models import TenderModel
+from infrastructure.db.models import TenderDivisionModel, TenderModel
 from infrastructure.db.session import get_db_session
 from queries.entities import Tender
 from queries.repositories import BaseTenderRepository
+
+_LOAD_DIVISIONS = selectinload(TenderModel.divisions).selectinload(TenderDivisionModel.division)
 
 
 class PostgresTenderRepository(BaseTenderRepository):
     async def get_tender(self, tender_id: TenderId) -> Tender | None:
         async with get_db_session() as session:
-            sql = select(TenderModel).where(TenderModel.id == tender_id).options(selectinload(TenderModel.division))
+            sql = select(TenderModel).where(TenderModel.id == tender_id).options(_LOAD_DIVISIONS)
             result = (await session.scalars(sql)).one_or_none()
 
             return TenderFactory.orm_to_domain(result) if result else None
@@ -33,7 +35,7 @@ class PostgresTenderRepository(BaseTenderRepository):
         async with get_db_session() as session:
             sql = (
                 self._apply_filters(
-                    select(TenderModel).options(selectinload(TenderModel.division)),
+                    select(TenderModel).options(_LOAD_DIVISIONS),
                     city=city,
                     application_deadline_from=application_deadline_from,
                     application_deadline_to=application_deadline_to,
@@ -84,6 +86,12 @@ class PostgresTenderRepository(BaseTenderRepository):
         async with get_db_session() as session:
             sql = delete(TenderModel).where(TenderModel.need_deleted.is_(True))
             await session.execute(sql)
+
+            await session.commit()
+
+    async def create_tenders(self, tenders: list[Tender]) -> None:
+        async with get_db_session() as session:
+            session.add_all([TenderFactory.domain_to_orm(tender) for tender in tenders])
 
             await session.commit()
 
